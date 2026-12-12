@@ -1,6 +1,6 @@
 # La Charreada Webapp — Java 21, Maven & Jenkins CI/CD
 
-An interactive Mexican fast-food web app, **La Charreada**, built with **Java 21**, **Spring Boot 3.3.5** and **Maven**. It ships through a multi-stage **Jenkins** pipeline that tests, packages and uploads versioned artifacts to **AWS S3**, with an optional Docker image build for **Amazon ECR**.
+An interactive Mexican fast-food web app, **La Charreada**, built with **Java 21**, **Spring Boot 3.3.5** and **Maven**. It ships through a multi-stage **Jenkins** pipeline that tests, packages and uploads versioned artifacts to **AWS S3**, with an optional local Docker image build.
 
 > The original illustrated guide (which also covers a GitHub Actions AI review gate, not included in this repo) is in [`La_Charreada_DevOps_Pipeline_Guide.pdf`](La_Charreada_DevOps_Pipeline_Guide.pdf).
 
@@ -24,7 +24,7 @@ The project follows standard Maven conventions, so Jenkins can compile, test, pa
 flowchart LR
     Repo["GitHub Repo<br/>Java 21 + Web UI"]
     Repo --> J["Jenkins Pipeline<br/>JDK-21 + Maven-3.9"] --> T["Test & Package JAR<br/>JUnit 5 + SHA-256"] --> S3["AWS S3 Bucket<br/>Versioned + Latest"]
-    J --> D["Docker Image<br/>optional, for Amazon ECR"]
+    J --> D["Docker Image<br/>optional local build"]
 ```
 
 | Path | Purpose |
