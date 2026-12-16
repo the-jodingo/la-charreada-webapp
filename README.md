@@ -4,6 +4,8 @@ An interactive Mexican fast-food web app, **La Charreada**, built with **Java 21
 
 > The full illustrated guide is in [`La_Charreada_DevOps_Pipeline_Guide.pdf`](La_Charreada_DevOps_Pipeline_Guide.pdf). It also describes a GitHub Actions pipeline that has since been removed from this repo.
 
+![Animated architecture diagram: La Charreada: Jenkins to Amazon S3](docs/images/architecture.svg)
+
 ---
 
 ## Contents
