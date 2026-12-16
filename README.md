@@ -22,12 +22,6 @@ An interactive Mexican fast-food web app, **La Charreada**, built with **Java 21
 
 The project follows standard Maven conventions, so Jenkins can compile, test, package and ship the Spring Boot JAR (`la-charreada-webapp-1.0.0.jar`) without wrapper scripts.
 
-```mermaid
-flowchart LR
-    Repo["GitHub Repo<br/>Java 21 + Web UI"]
-    Repo --> J["Jenkins Pipeline<br/>JDK-21 + Maven-3.9"] --> T["Test & Package JAR<br/>JUnit 5 + SHA-256"] --> S3["AWS S3 Bucket<br/>Versioned + Latest"]
-```
-
 | Path | Purpose |
 |------|---------|
 | `pom.xml` | Maven POM for Java 21 (`maven.compiler.release=21`) and Spring Boot 3.3.5 JAR packaging |
