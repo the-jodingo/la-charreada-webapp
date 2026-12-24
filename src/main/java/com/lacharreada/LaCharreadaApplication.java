@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -28,7 +30,7 @@ public class LaCharreadaApplication {
             int calories
     ) {}
 
-    public record OrderItemRequest(String id, String name, int quantity, BigDecimal unitPrice) {}
+    public record OrderItemRequest(String id, int quantity) {}
 
     public record OrderRequest(String customerName, List<OrderItemRequest> items, String promoCode) {}
 
@@ -50,6 +52,20 @@ public class LaCharreadaApplication {
             new MenuItem("horchata-grande", "Cinnamon Horchata (24 oz)", "Aguas Frescas", "Mild", new BigDecimal("4.50"), 240),
             new MenuItem("jamaica-agua", "Hibiscus Agua de Jamaica (24 oz)", "Aguas Frescas", "Mild", new BigDecimal("4.25"), 140)
     );
+
+    private static final Set<String> FREE_SALSA_CUPS =
+            Set.of("salsa-verde", "salsa-roja", "salsa-macha", "salsa-habanero");
+
+    // Custom plates. Keep these in step with BUILDER_OPTIONS in index.html.
+    private static final Map<String, BigDecimal> BASES = Map.of(
+            "tacos", new BigDecimal("9.00"), "burrito", new BigDecimal("10.50"), "bowl", new BigDecimal("10.25"));
+    private static final Map<String, BigDecimal> PROTEINS = Map.of(
+            "pastor", new BigDecimal("2.50"), "asada", new BigDecimal("3.25"), "birria", new BigDecimal("3.50"),
+            "pollo", new BigDecimal("2.00"), "rajas", new BigDecimal("1.50"));
+    private static final Set<String> BUILDER_SALSAS = Set.of("verde", "roja", "habanero");
+    private static final Map<String, BigDecimal> EXTRAS = Map.of(
+            "guac", new BigDecimal("1.75"), "queso", new BigDecimal("1.50"),
+            "pineapple", new BigDecimal("0.75"), "consome", new BigDecimal("2.25"));
 
     private final Map<String, OrderResponse> orders = new ConcurrentHashMap<>();
     private final AtomicInteger orderSeq = new AtomicInteger(1000);
@@ -83,8 +99,13 @@ public class LaCharreadaApplication {
             return ResponseEntity.badRequest().build();
         }
 
+        // Prices come from the server. A price sent by the browser could be anything.
+        if (!request.items().stream().allMatch(i -> i != null && priceOf(i.id()) != null)) {
+            return ResponseEntity.badRequest().build();
+        }
+
         BigDecimal subtotal = request.items().stream()
-                .map(i -> i.unitPrice().multiply(BigDecimal.valueOf(Math.max(1, i.quantity()))))
+                .map(i -> priceOf(i.id()).multiply(BigDecimal.valueOf(Math.max(1, i.quantity()))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal discount = "CHARRO10".equalsIgnoreCase(request.promoCode())
@@ -102,6 +123,37 @@ public class LaCharreadaApplication {
         OrderResponse response = new OrderResponse(orderId, customer, "ON_THE_COMAL", total, Instant.now());
         orders.put(orderId, response);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /** Unit price of an item, or null when the shop does not sell it. */
+    private static BigDecimal priceOf(String id) {
+        if (id == null) {
+            return null;
+        }
+        if (FREE_SALSA_CUPS.contains(id)) {
+            return BigDecimal.ZERO;
+        }
+        if (id.startsWith("custom-")) {
+            return customPlatePrice(id);
+        }
+        return MENU.stream().filter(m -> m.id().equals(id)).map(MenuItem::price).findFirst().orElse(null);
+    }
+
+    /** The page builds these ids as custom-base-protein-salsa-extra_extra; the extras can be empty. */
+    private static BigDecimal customPlatePrice(String id) {
+        String[] part = id.split("-", -1);
+        if (part.length != 5 || !BUILDER_SALSAS.contains(part[3])) {
+            return null;
+        }
+        List<BigDecimal> prices = new ArrayList<>();
+        prices.add(BASES.get(part[1]));
+        prices.add(PROTEINS.get(part[2]));
+        if (!part[4].isEmpty()) {
+            for (String extra : part[4].split("_")) {
+                prices.add(EXTRAS.get(extra));
+            }
+        }
+        return prices.contains(null) ? null : prices.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @GetMapping("/orders/{orderId}")
