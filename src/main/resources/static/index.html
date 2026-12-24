@@ -657,10 +657,12 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.orderId) orderId = data.orderId;
+          if (!res.ok) {
+            showToast('Sorry, we could not place that order. Please try again.');
+            return;
           }
+          const data = await res.json();
+          if (data.orderId) orderId = data.orderId;
         }
       } catch (_) {
         // Standalone Canvas preview fallback
