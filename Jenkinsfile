@@ -72,19 +72,17 @@ pipeline {
 
         stage('Generate Build Manifest') {
             steps {
-                sh '''
-                    cat << MANIFEST > target/build-manifest.json
-                    {
-                      "application": "${APP_NAME}",
-                      "version": "1.0.0",
-                      "buildNumber": "${BUILD_NUMBER}",
-                      "gitCommit": "${GIT_SHORT_SHA}",
-                      "environment": "${DEPLOY_ENV}",
-                      "javaVersion": "21",
-                      "artifact": "la-charreada-webapp-1.0.0.jar"
-                    }
-                    MANIFEST
-                '''
+                // Not a shell heredoc: its end marker does not work when it is indented.
+                writeFile file: 'target/build-manifest.json', text: """{
+  "application": "${env.APP_NAME}",
+  "version": "1.0.0",
+  "buildNumber": "${env.BUILD_NUMBER}",
+  "gitCommit": "${env.GIT_SHORT_SHA}",
+  "environment": "${params.DEPLOY_ENV}",
+  "javaVersion": "21",
+  "artifact": "la-charreada-webapp-1.0.0.jar"
+}
+"""
             }
         }
 
